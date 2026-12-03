@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
-<head>
+<html lang="zh-Hant-TW"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -8,8 +7,8 @@
 <title>林豐欽 紀念冊</title>
 <!-- 設計版本：_ClaudeDesign_1202（手作紀念冊・活潑但沉穩） -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@300;400;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@300;400;700&amp;family=Noto+Serif+TC:wght@400;600;700;900&amp;family=Cormorant+Garamond:wght@500;600&amp;display=swap" rel="stylesheet">
 <style>
 /* ===== 設計：手作紀念冊・活潑但沉穩（_ClaudeDesign_1202） ===== */
 :root{
@@ -902,7 +901,7 @@ const PAGE = {
   },
   timeline(el){
     if(state.locked){ lockCard(el,"我們記憶中的老公／爸爸","家庭相簿","這裡收著家人與他的照片和影片，只開放給收到通行密碼的親友。"); return; }
-    el.append(head("我們記憶中的老公／爸爸","家庭相簿"一路走));
+    el.append(head("我們記憶中的老公／爸爸","家庭相簿"));
     const items=groupTL(state.data.timeline), tint=["#bdd1c5","#edcc8b","#f2cfc9","#f3c9b2"];
     const sc=h("div",{class:"tlh",tabindex:"0",role:"list","aria-label":"時間軸，左右滑動"});
     const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ io.unobserve(e.target); e.target._go&&e.target._go(); } }),{root:sc,rootMargin:"0px 420px"});
@@ -1234,5 +1233,6 @@ function afterLoad(){ buildPages(); state.idx=normalizeIdx(state.idx<=1?1:state.
   catch(e){ toast("連線有點不順，請重新整理頁面",6000); }
 })();
 </script>
-</body>
-</html>
+
+
+</body></html>
