@@ -295,6 +295,34 @@ h2.title{font-weight:700;font-size:25px;letter-spacing:.08em;margin:0;line-heigh
 .s-env .lbl small{display:block;font-size:10.5px;opacity:.8}
 .s-env .when{position:absolute;right:4px;top:-18px;font-family:var(--num);font-size:13px;color:var(--faint)}
 .scrap .polaroid{width:min(78%,210px);margin:4px auto 14px}
+/* 大家的話：兩欄拼貼，花或燭光擺在留言旁 */
+.collage2{display:flex;align-items:flex-start;gap:14px;padding:12px 2px 4px}
+.collage2 .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
+.collage2 .col+.col{padding-top:16px}
+.collage2 .scrap{flex:0 0 auto;width:100%;margin:0;padding:14px 9px 8px}
+.collage2 .scrap .text{font-size:15px;line-height:23px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.collage2 .scrap .sig{max-width:100%;max-height:36px;margin:0 0 0 auto}
+.collage2 .scrap .who{line-height:1.35;font-size:11.5px}.collage2 .scrap .who b{font-size:15px;margin-left:3px}
+.collage2 .scrap .when{font-family:var(--hand);font-size:11.5px;line-height:1.35}
+.collage2 .who b{display:inline-block;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.collage2 .when.tags{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:7px}.collage2 .when.tags span{white-space:nowrap}
+.collage2+.collage-foot{margin-top:12px}.collage2~.folio{margin-top:10px}
+.collage2 .scrap .polaroid{width:100%;padding:6px 6px 4px;margin:2px 0 10px}
+.collage2 .scrap .polaroid::before{width:48px;margin-left:-24px}
+.collage2 .giftrow{display:flex;align-items:flex-end;gap:4px;margin-top:4px}
+.collage2 .giftrow .flower{position:static;flex:0 0 42px;width:42px;height:50px;transform:rotate(-6deg);align-self:center}
+.collage2 .giftrow .flower svg{width:42px;height:50px}
+.collage2 .giftrow .meta{flex:1;min-width:0}
+.collage2 .scrap.hasflower .who,.collage2 .scrap.hasflower .when{padding-right:0}
+.collage2 .more{display:block;margin:0 0 4px auto;border:0;background:rgba(59,42,39,.08);border-radius:999px;padding:2px 10px;font-size:12px;color:inherit;cursor:pointer}
+.collage2 .scrap.s-env{height:128px;padding:0;margin-top:14px}
+.collage2 .s-env .seal{width:50px;height:50px;margin-left:-25px;top:30px}
+.collage2 .s-env .seal svg{width:42px;height:42px}
+.collage2 .scrap.s-stamp{width:auto;align-self:center;height:116px;padding:6px 10px;margin:6px}
+.fullnote{width:min(440px,100%);max-height:80vh;overflow-y:auto;background:var(--paper);border-radius:8px;padding:20px 18px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.fullnote p{font-family:var(--hand);font-size:18px;line-height:1.8;white-space:pre-wrap;word-break:break-word;margin:0 0 10px}
+.fullnote img{display:block;max-width:220px;max-height:90px;margin:0 0 4px auto}
+.fullnote .who{text-align:right}
 .pending-tag{display:inline-block;font-size:12px;background:var(--c-garden);color:#3b2a27;border-radius:999px;padding:1px 10px;margin:6px 0 0}
 .collage-foot{display:flex;justify-content:center;margin-top:18px}
 .centered .head::after{margin:12px auto 0}
@@ -634,6 +662,49 @@ function estHeight(it){
   if(it.flower && !it.text && !it.sigId && !it.sigLocal && !it.pending) return 64;
   return 92+(it.text?lines*30:0)+(it.sigId||it.sigLocal?96:0);
 }
+/* 大家的話分頁：兩欄拼貼，每頁盡量放 4～6 張，至少 2 張（總共只有 1 張時除外） */
+function twoColumns(items){
+  const cols=[[],[]], hs=[0,16];
+  items.forEach(it=>{ const k=hs[1]<hs[0]?1:0; cols[k].push(it); hs[k]+=feedHeight(it)+20; });
+  return {cols,tallest:Math.max(...hs)};
+}
+function feedHeight(it){
+  const colW=Math.max(120,((pgR.clientWidth||360)-(isDesk()?130:84))/2);
+  const per=Math.max(6,Math.floor((colW-20)/15)), lines=Math.min(6,Math.ceil((it.text||"").length/per));
+  if(it.type==="mem") return 70+lines*23+(it.fileId||it.local?colW:0);
+  if(it.private && !it.pending) return 142;
+  return 44+lines*23+(it.sigId||it.sigLocal?80:54);
+}
+function paginateFeed(list,reserve){
+  const room=(pgR.clientHeight||640)-205;
+  const pages=[]; let cur=[];
+  list.forEach(it=>{
+    const limit=(room-(pages.length?0:reserve))*1.08;
+    if(cur.length>=2 && (cur.length>=6 || twoColumns([...cur,it]).tallest>limit)){ pages.push(cur); cur=[]; }
+    cur.push(it);
+  });
+  if(cur.length) pages.push(cur);
+  const n=pages.length;
+  if(n>1 && pages[n-1].length<2){
+    if(pages[n-2].length>2) pages[n-1].unshift(pages[n-2].pop());
+    else pages[n-2].push(...pages.pop());
+  }
+  return pages;
+}
+function openNote(m){
+  const sig=m.sigLocal?h("img",{src:m.sigLocal,alt:"簽名"}):(m.sigId?mkImg({id:m.sigId,alt:"簽名"}):null);
+  const ov=h("div",{class:"overlay",role:"dialog","aria-label":"完整內容",onclick:()=>ov.remove()},
+    h("div",{class:"fullnote",onclick:e=>e.stopPropagation()},h("p",{text:m.text}),sig,
+      h("div",{class:"who hand",text:(m.name||"（未具名）")+(m.relation?` ・ ${m.relation}`:"")}),
+      h("div",{class:"center",style:"margin-top:12px"},h("button",{class:"btn small",type:"button",text:"關閉",onclick:()=>ov.remove()}))));
+  document.body.append(ov);
+}
+/* 太長的內容在卡片上收起來，補一顆「看全文」 */
+function addMore(card,m){
+  const p=card.querySelector(".text"); if(!p) return;
+  const check=()=>{ if(p.isConnected && !card.querySelector(".more") && p.scrollHeight>p.clientHeight+3) p.after(h("button",{type:"button",class:"more",text:"看全文",onclick:()=>openNote(m)})); };
+  requestAnimationFrame(check); setTimeout(check,900);
+}
 function paginate(list,reserve=0){
   const budget=isDesk()?420:(window.innerHeight<720?340:(window.innerHeight>820?500:410));
   const pages=[]; let cur=[],used=reserve;
@@ -652,7 +723,7 @@ function buildPages(){
   const P=[{kind:"endpaper"},{kind:"cover"},{kind:"welcome"},{kind:"timeline"},{kind:"intro"},{kind:"write"},{kind:"sign"}];
   const sec={life:2,memory:4,write:5,sign:6};
   sec.feed=P.length;
-  const sp=paginate(feedItems(),state.locked?110:0);
+  const sp=paginateFeed(feedItems(),state.locked?64:0);
   if(sp.length) sp.forEach((items,i)=>P.push({kind:"feed",items,first:i===0})); else P.push({kind:"feed",items:[],first:true});
   sec.garden=P.length; P.push({kind:"ending"});
   state.pages=P; state.sec=sec;
@@ -1071,23 +1142,25 @@ const PAGE = {
       err,go);
   },
   feed(el,desc){
-    el.append(head("留言","大家的話"));
-    if(state.locked && desc.first) el.append(h("div",{class:"unlockrow"},h("p",{class:"note",text:"大家貼的照片和回憶，只開放給收到通行密碼的親友。"}),
-      h("button",{class:"btn ghost small",type:"button",text:"輸入通行密碼看照片",onclick:()=>{ el.replaceChildren(); lockCard(el,"留言","大家的話","輸入密碼後，就能看到大家貼的照片和回憶。"); el.append(h("div",{class:"center",style:"margin-top:10px"},h("button",{class:"btn ghost small",type:"button",text:"返回留言",onclick:()=>render()}))); }})));
+    el.append(head("留言","大家的照片與留言"));
+    if(state.locked && desc.first) el.append(h("div",{class:"unlockrow"},h("button",{class:"btn ghost small",type:"button",text:"輸入通行密碼看照片",onclick:()=>{ el.replaceChildren(); lockCard(el,"留言","大家的照片與留言","輸入密碼後，就能看到大家貼的照片和回憶。"); el.append(h("div",{class:"center",style:"margin-top:10px"},h("button",{class:"btn ghost small",type:"button",text:"返回留言",onclick:()=>render()}))); }})));
     if(!desc.items.length){
       el.append(h("div",{class:"empty-state"},h("p",{class:"hand",style:"font-size:19px",text:"還沒有人留言。"}),h("p",{class:"note",text:"歡迎留言給他，獻上一朵花。"}),
         h("div",{style:"margin-top:12px"},h("button",{class:"btn small",type:"button",onclick:()=>goTo(state.sec.sign),text:"留言給他"}))));
       return;
     }
     // 拼貼：每則留言是一張不同的紙（依留言編號固定，不會每次重排）
-    const wrap=h("div",{class:"collage"});
+    const wrap=h("div",{class:"collage2"}), colEls=[h("div",{class:"col"}),h("div",{class:"col"})];
+    wrap.append(...colEls);
+    const {cols}=twoColumns(desc.items);
     desc.items.forEach((m,i)=>{
-      if(m.type==="mem"){ wrap.append(memCard(m,i)); return; }
+      const col=colEls[cols[1].includes(m)?1:0];
+      if(m.type==="mem"){ const c=memCard(m,i); col.append(c); addMore(c,m); return; }
       const k=iconKey(m.flower), hs=hashOf(m.id||m.ts||""), rot=(((hs>>3)%9)-4)*0.6, dt=fmtDate(m.ts);
       if(m.private && !m.pending){
         // 不公開：封起來的信封，封蠟上是他們選的花或燭光
         const seal=h("div",{class:"seal"}); if(k) seal.append(iconEl(k));
-        wrap.append(h("div",{class:"scrap s-env",style:`--r:${rot}deg`,role:"note","aria-label":`${m.name||"（未具名）"}${m.relation?"（"+m.relation+"）":""}留下一則只給家人的留言`},
+        col.append(h("div",{class:"scrap s-env",style:`--r:${rot}deg`,role:"note","aria-label":`${m.name||"（未具名）"}${m.relation?"（"+m.relation+"）":""}留下一則只給家人的留言`},
           h("div",{class:"body"}),h("div",{class:"flap"}),seal,
           h("p",{class:"lbl"},h("b",{text:(m.name||"（未具名）")+(m.relation?` ・ ${m.relation}`:"")}),h("small",{text:"留言只給家人"})),
           dt?h("div",{class:"when",text:dt}):null));
@@ -1095,22 +1168,20 @@ const PAGE = {
       }
       if(k && !m.text && !m.sigId && !m.sigLocal && !m.pending){
         // 只獻上花或燭光：一張郵票
-        wrap.append(h("div",{class:"scrap s-stamp",style:`--r:${rot}deg`},iconEl(k),h("div",{class:"nm",text:m.name||"（未具名）"})));
+        col.append(h("div",{class:"scrap s-stamp",style:`--r:${rot}deg`},iconEl(k),h("div",{class:"nm",text:m.name||"（未具名）"})));
         return;
       }
       const kind=PAPERS[hs%PAPERS.length];
-      const short=(m.text||"").length<=24 && !(m.sigId||m.sigLocal) && !m.pending;
-      const card=h("div",{class:`scrap ${kind}${short?" half":""}${k?" hasflower":""}`,style:`--r:${rot}deg;--tc:${TAPES[hs%TAPES.length]}${short&&hs%2?";margin-left:auto":""}`});
+      const card=h("div",{class:`scrap ${kind}${k?" hasflower":""}`,style:`--r:${rot}deg;--tc:${TAPES[hs%TAPES.length]}`});
       if(kind==="s-card") card.append(h("span",{class:"pin","aria-hidden":"true"}));
       else if(kind!=="s-kraft") card.append(h("span",{class:"washi","aria-hidden":"true"}));
       if(m.text) card.append(h("p",{class:"text",text:m.text}));
-      if(m.sigLocal) card.append(h("img",{class:"sig",src:m.sigLocal,alt:"簽名"}));
-      else if(m.sigId) card.append(mkImg({id:m.sigId,cls:"sig",alt:"簽名"}));
-      card.append(h("div",{class:"who"},(m.sigId||m.sigLocal)?"署名　":"",h("b",{text:m.name||"（未具名）"}),m.relation?h("span",{class:"rel",text:` ・ ${m.relation}`}):""));
-      if(dt) card.append(h("div",{class:"when",text:dt}));
-      if(k) card.append(iconEl(k,"flower"));
+      const sig=m.sigLocal?h("img",{class:"sig",src:m.sigLocal,alt:"簽名"}):(m.sigId?mkImg({id:m.sigId,cls:"sig",alt:"簽名"}):null);
+      const meta=h("div",{class:"meta"},sig,h("div",{class:"who"},sig?"署名":"",h("b",{text:m.name||"（未具名）"})),
+        h("div",{class:"when tags"},[m.relation,dt].filter(Boolean).map(t=>h("span",{text:t}))));
+      card.append(h("div",{class:"giftrow"},k?iconEl(k,"flower"):null,meta));
       if(m.pending) card.append(h("span",{class:"pending-tag",text:m.private?"不公開：只有家人和您看得到":"等家人確認後會公開（目前只有您看得到）"}));
-      wrap.append(card);
+      col.append(card); addMore(card,m);
     });
     el.append(wrap,h("div",{class:"collage-foot"},h("button",{class:"btn ghost small",type:"button",onclick:()=>goTo(state.sec.sign),text:"我也要留言"}),h("button",{class:"btn ghost small",type:"button",style:"margin-left:10px",onclick:()=>goTo(state.sec.write),text:"貼上照片"})));
   },
@@ -1127,7 +1198,7 @@ const PAGE = {
       el.append(h("p",{class:"count"},"大家一共獻上了",h("b",{text:String(flowers)}),"朵花、",h("b",{text:String(candles)}),"盞燭光"));
     } else el.append(h("p",{class:"note",text:"還沒有人獻花，歡迎您獻上第一朵。"}));
     el.append(h("hr",{class:"rule",style:"width:60px;margin:16px auto"}),
-      h("p",{class:"lead",text:"願他在更好的地方，一切安好。"}),
+      h("p",{class:"lead",text:"願他在更好的地方，一切平安順遂。"}),
       h("p",{class:"lead",text:"謝謝您陪我們一起記得他。"}),
       h("div",{style:"margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"},
         h("button",{class:"btn small",type:"button",onclick:()=>goTo(state.sec.sign),text:"也獻上一朵花"}),
