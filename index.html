@@ -1239,7 +1239,8 @@ const PAGE = {
       h("p",{class:"lead",text:"謝謝您陪我們一起記得他。"}),
       h("div",{style:"margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"},
         h("button",{class:"btn small",type:"button",onclick:()=>goTo(state.sec.sign),text:"也獻上一朵花"}),
-        h("button",{class:"btn ghost small",type:"button",onclick:()=>goTo(1),text:"回到封面"})));
+        // 電腦版若最後一頁就在右手邊（同一個跨頁），不需要這顆按鈕
+        isDesk()&&state.sec.garden%2===0?null:h("button",{class:"btn ghost small",type:"button",onclick:()=>goTo(state.sec.farewell),text:"向他道別"})));
   }
 };
 
