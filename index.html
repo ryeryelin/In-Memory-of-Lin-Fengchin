@@ -323,6 +323,9 @@ h2.title{font-weight:700;font-size:25px;letter-spacing:.08em;margin:0;line-heigh
 .fullnote p{font-family:var(--hand);font-size:18px;line-height:1.8;white-space:pre-wrap;word-break:break-word;margin:0 0 10px}
 .fullnote img{display:block;max-width:220px;max-height:90px;margin:0 0 4px auto}
 .fullnote .who{text-align:right}
+.farewell-photo{display:block;margin:14px auto 0;padding:10px 10px 14px;border:0;background:#fffdf8;box-shadow:0 10px 22px rgba(59,42,39,.26);transform:rotate(-1.2deg);max-width:100%;cursor:pointer}
+.farewell-photo img{display:block;width:auto;height:auto;min-width:180px;min-height:140px;max-width:100%;max-height:40vh;object-fit:contain;background:#efe5d8}
+.farewell-say{font-size:21px;line-height:1.7;margin:18px 0 0}
 .pending-tag{display:inline-block;font-size:12px;background:var(--c-garden);color:#3b2a27;border-radius:999px;padding:1px 10px;margin:6px 0 0}
 .collage-foot{display:flex;justify-content:center;margin-top:18px}
 .centered .head::after{margin:12px auto 0}
@@ -523,6 +526,8 @@ function demoState(){
   }
   return s;
 }
+// 全書最後一頁用的那一筆：標題含「畢業典禮」且有照片的最後一筆
+const farewellItem=list=>[...list].reverse().find(x=>(x.title||"").includes("畢業典禮")&&(x.photoId||x.photo))||null;
 async function api(action,payload={}){
   if(!CONFIG.API_URL){
     await wait(100);
@@ -532,7 +537,7 @@ async function api(action,payload={}){
       if(state.pass && !full) return {ok:false,error:"badpass"};
       const msgs=s.messages.map(m=>m.private?{id:m.id,ts:m.ts,name:m.name,relation:m.relation,flower:m.flower,private:true}:m);
       return {ok:true,locked:!full,autoApprove:true,coverVideo:D.cover?"__demo__":null,messages:msgs,
-        timeline:full?(D.timeline||DEFAULT_TIMELINE):[],memories:full?s.memories:[]};
+        timeline:full?(D.timeline||DEFAULT_TIMELINE):[],memories:full?s.memories:[],farewell:farewellItem(D.timeline||DEFAULT_TIMELINE)};
     }
     if(action==="file"){ const d=s.files[payload.id]; return d?{ok:true,data:d}:{ok:false}; }
     if(action==="files") return {ok:true,files:Object.fromEntries(payload.ids.map(i=>[i,s.files[i]||null]))};
@@ -619,7 +624,8 @@ async function loadAll(){
   if(!r || !r.ok){ const e=new Error(r&&r.error||"fail"); e.code=r&&r.error; throw e; }
   state.data = {
     timeline:(r.timeline&&r.timeline.length)?r.timeline:DEFAULT_TIMELINE,
-    messages:r.messages||[], memories:r.memories||[], coverVideo:r.coverVideo||null, autoApprove:!!r.autoApprove
+    messages:r.messages||[], memories:r.memories||[], coverVideo:r.coverVideo||null, autoApprove:!!r.autoApprove,
+    farewell:r.farewell||null
   };
   const seenM=new Set(state.data.messages.map(m=>m.id)), seenR=new Set(state.data.memories.map(m=>m.id));
   state.mine = state.mine.filter(x=>!(x.kind==="message"?seenM:seenR).has(x.id));
@@ -726,6 +732,7 @@ function buildPages(){
   const sp=paginateFeed(feedItems(),state.locked?64:0);
   if(sp.length) sp.forEach((items,i)=>P.push({kind:"feed",items,first:i===0})); else P.push({kind:"feed",items:[],first:true});
   sec.garden=P.length; P.push({kind:"ending"});
+  sec.farewell=P.length; P.push({kind:"farewell"});   // 全書最後一頁，接在花燭紀念後面
   state.pages=P; state.sec=sec;
 }
 function pageNoText(){
@@ -772,7 +779,7 @@ function placeTabs(){
   nav.style.left=(r.right+window.scrollX+10)+"px";
   nav.style.top=(r.top+window.scrollY+36)+"px";
 }
-const TAB_KIND={welcome:"life",timeline:"life",intro:"memory",write:"memory",sign:"sign",feed:"feed",ending:"garden"};
+const TAB_KIND={welcome:"life",timeline:"life",intro:"memory",write:"memory",sign:"sign",feed:"feed",ending:"garden",farewell:"garden"};
 function renderTabs(){
   const nav=document.getElementById("tabs"); nav.replaceChildren();
   const defs=[["life",SEC_LABEL.life,2],["memory",SEC_LABEL.memory,state.sec.memory],["sign",SEC_LABEL.sign,state.sec.sign],["feed",SEC_LABEL.feed,state.sec.feed],["garden",SEC_LABEL.garden,state.sec.garden]];
@@ -1200,6 +1207,21 @@ const PAGE = {
     });
     el.append(wrap,h("div",{class:"collage-foot"},h("button",{class:"btn ghost small",type:"button",onclick:()=>goTo(state.sec.sign),text:"我也要留言"}),h("button",{class:"btn ghost small",type:"button",style:"margin-left:10px",onclick:()=>goTo(state.sec.write),text:"貼上照片"})));
   },
+  farewell(el){
+    el.classList.add("centered"); el.style.textAlign="center";
+    el.append(head("花燭紀念","爸爸人生的畢業典禮"));
+    // 照片取自時間軸「爸爸人生的畢業典禮」那一筆；這一張不用通行密碼（後端另外放在 farewell 欄位）
+    const it=state.data.farewell||(state.locked?null:farewellItem(state.data.timeline));
+    if(it){
+      const img=mkImg({id:it.thumbId||it.photoId,url:it.thumb||it.photo,alt:it.title});
+      if(it.thumbId&&it.photoId) loadFile(it.thumbId).then(()=>loadFile(it.photoId,false,true)).then(d=>{ if(d){ img.src=d; img.classList.remove("loading","fail"); } });
+      else if(it.thumb&&it.photo){ const big=new Image(); big.onload=()=>{ img.src=big.src; }; big.src=it.photo; }
+      el.append(h("button",{type:"button",class:"farewell-photo","aria-label":"放大看照片",onclick:()=>openLightbox(img,{caption:it.title})},img));
+    } else el.append(h("div",{class:"deco"},iconEl("candle2"),iconEl("anemone"),iconEl("candle2")));
+    el.append(h("p",{class:"farewell-say hand",text:"謝謝您參與爸爸人生的畢業典禮"}));
+    if(!it&&state.locked) el.append(h("div",{class:"center",style:"margin-top:10px"},h("button",{class:"btn ghost small",type:"button",text:"輸入通行密碼看照片",onclick:()=>{ el.replaceChildren(); lockCard(el,"花燭紀念","爸爸人生的畢業典禮","輸入密碼後，就能看到這張照片。","farewell"); }})));
+    else el.append(h("div",{class:"center",style:"margin-top:14px"},h("button",{class:"btn ghost small",type:"button",text:"回到封面",onclick:()=>goTo(1)})));
+  },
   ending(el){
     const fl=sigItems().filter(m=>iconKey(m.flower));
     const candleList=fl.filter(m=>iconKey(m.flower).startsWith("candle")), flowerList=fl.filter(m=>!iconKey(m.flower).startsWith("candle"));
@@ -1346,14 +1368,14 @@ function trimSignature(cv){
 }
 
 /* ============ 通行密碼（只鎖「回憶相簿」：時間軸、寫回憶、大家的回憶） ============ */
-function lockCard(el,eyebrow,title,msg){
+function lockCard(el,eyebrow,title,msg,backTo){
   const inp=h("input",{type:"password",placeholder:"通行密碼",autocomplete:"current-password","aria-label":"通行密碼"});
   const err=h("p",{class:"err",text:state.lockErr||""});
   const b=h("button",{class:"btn",type:"button",text:"翻開"});
   const submit=async()=>{
     const pw=inp.value.trim(); if(!pw) return;
     b.disabled=true; err.textContent=""; state.pass=pw;
-    try{ await loadAll(); store.set("fq_pass",pw); state.lockErr=""; buildPages(); render(); }
+    try{ await loadAll(); store.set("fq_pass",pw); state.lockErr=""; buildPages(); if(backTo) state.idx=normalizeIdx(state.sec[backTo]); render(); }
     catch(e){ state.pass=""; err.textContent=(e.code==="badpass")?"通行密碼不對，請再確認一次":"連線有點不順，請稍後再試"; b.disabled=false; }
   };
   b.addEventListener("click",submit); inp.addEventListener("keydown",e=>{ if(e.key==="Enter") submit(); });
