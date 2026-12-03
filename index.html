@@ -906,7 +906,17 @@ function tlStack(g,i,io){
 }
 function albSlide(it){
   const isVideo=!!(it.videoId||it.video);
-  const img=mkImg({id:it.photoId,url:it.photo,alt:it.title||"",cls:"albimg"});
+  const img=mkImg({id:it.thumbId||it.photoId,url:it.thumb||it.photo,alt:it.title||"",cls:"albimg"});
+  // 先秀小圖；停在這一張時才換成大圖（一定等小圖先到，免得大圖又被蓋回去）
+  let sharp=false;
+  const upgrade=()=>{
+    if(sharp) return; sharp=true;
+    if(it.thumbId && it.photoId){
+      loadFile(it.thumbId).then(()=>loadFile(it.photoId,true,true)).then(d=>{ if(d){ img.src=d; img.classList.remove("loading","fail"); } else sharp=false; });
+    } else if(it.thumb && it.photo){
+      const big=new Image(); big.onload=()=>{ img.src=big.src; }; big.onerror=()=>{ sharp=false; }; big.src=it.photo;
+    }
+  };
   const media=h("div",{class:"albmedia"},img);
   if(isVideo){
     const play=h("span",{class:"play",text:"▶"}); media.append(play); media.style.cursor="pointer";
@@ -922,8 +932,10 @@ function albSlide(it){
       media.replaceChildren(v);
     });
   }
-  return h("div",{class:"albslide"},media,
+  const slide=h("div",{class:"albslide"},media,
     (it.title||it.text)?h("div",{class:"albcap"},it.title?h("div",{class:"cap",text:it.title}):null,it.text?h("div",{class:"by",text:it.text}):null):null);
+  slide.upgrade=upgrade;
+  return slide;
 }
 function openAlbum(g){
   const n=g.group.length;
@@ -941,12 +953,15 @@ function openAlbum(g){
     cnt.textContent=`${k+1} / ${n}`; bp.disabled=k<=0; bn.disabled=k>=n-1;
     [...dots.children].forEach((d,j)=>d.classList.toggle("on",j===k));
   };
-  let raf=0; strip.addEventListener("scroll",()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(upd); },{passive:true});
+  // 滑動停下來 0.25 秒才抓大圖，快速滑過的不抓
+  let sharpTimer=0;
+  const sharpen=()=>{ clearTimeout(sharpTimer); sharpTimer=setTimeout(()=>{ if(strip.isConnected) strip.children[Math.min(n-1,Math.max(0,Math.round(strip.scrollLeft/w())))].upgrade(); },250); };
+  let raf=0; strip.addEventListener("scroll",()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(upd); sharpen(); },{passive:true});
   const ov=h("div",{class:"overlay album",role:"dialog","aria-label":"同一天的照片",onclick:e=>{ if(e.target===ov) close(); }},
     h("div",{class:"albhead"},h("div",null,h("b",{text:g.label}),cnt),h("button",{type:"button",class:"albclose","aria-label":"關閉",text:"✕",onclick:close})),
     h("div",{class:"albbody"},bp,strip,bn),dots);
   const onKey=e=>{ if(e.key==="Escape") close(); if(e.key==="ArrowRight") go(1); if(e.key==="ArrowLeft") go(-1); };
-  document.addEventListener("keydown",onKey); document.body.append(ov); upd();
+  document.addEventListener("keydown",onKey); document.body.append(ov); upd(); sharpen();
 }
 async function openVideo(it,play){
   let url=it.video;
