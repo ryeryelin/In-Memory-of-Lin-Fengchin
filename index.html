@@ -279,6 +279,26 @@ h2.title{font-weight:700;font-size:25px;letter-spacing:.08em;margin:0;line-heigh
 .s-peach{background-color:#fdebe0;background-image:repeating-linear-gradient(180deg,transparent 0 27px,rgba(231,162,111,.38) 27px 28px);background-position:0 16px}
 .s-mint{background-color:#eaf1e8;background-image:linear-gradient(90deg,transparent 22px,rgba(216,139,126,.4) 22px 23px,transparent 23px);padding-left:32px}
 .washi{position:absolute;top:-8px;left:22px;width:58px;height:16px;background:var(--tc,rgba(143,174,148,.6));transform:rotate(-6deg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* 更多便條紙款式（12/4） */
+.s-grid{background-color:#fdfcf8;background-image:linear-gradient(rgba(127,159,184,.24) 1px,transparent 1px),linear-gradient(90deg,rgba(127,159,184,.24) 1px,transparent 1px);background-size:12px 12px}
+.s-dot{background-color:#f6efe1;background-image:radial-gradient(rgba(125,106,99,.38) 1px,transparent 1.4px);background-size:12px 12px;background-position:6px 6px}
+.s-sticky{background:var(--st,#f6d3cc);box-shadow:0 1px 1px rgba(0,0,0,.06),0 12px 12px -8px rgba(59,42,39,.32)}
+.s-sticky::after{content:"";position:absolute;right:0;bottom:0;width:18px;height:18px;background:linear-gradient(315deg,#f3ead9 0 48%,rgba(59,42,39,.16) 50%,rgba(255,255,255,.5) 62%,transparent 100%);pointer-events:none}
+.s-spiral{background-color:#fffdf8;padding-top:22px!important;background-image:repeating-linear-gradient(180deg,transparent 0 22px,rgba(127,159,184,.32) 22px 23px);background-position:0 28px}
+.s-spiral::before{content:"";position:absolute;left:8px;right:8px;top:6px;height:8px;background:radial-gradient(circle at 4px 4px,#e9dcc6 2.6px,rgba(59,42,39,.18) 3px,transparent 3.4px) 0 0/15px 8px repeat-x}
+.s-tag{background:var(--st,#e6dcef);padding-top:26px!important;border-radius:3px;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%,0 16px);box-shadow:none;filter:drop-shadow(0 6px 8px rgba(59,42,39,.2))}
+.s-tag::before{content:"";position:absolute;left:50%;top:8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#f3ead9;box-shadow:inset 0 0 0 2px rgba(59,42,39,.18)}
+.s-zig{background:var(--zc,#dfeaf1);margin-bottom:8px!important}
+.s-zig::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(135deg,var(--zc,#dfeaf1) 50%,transparent 50%) 0 0/12px 8px repeat-x,linear-gradient(225deg,var(--zc,#dfeaf1) 50%,transparent 50%) 0 0/12px 8px repeat-x}
+.s-white{background:#fffdf8;border:1px solid #eadfcd}
+.washi.corner{left:-12px;top:4px;width:46px;transform:rotate(-38deg)}
+.washi.right{left:auto;right:14px;transform:rotate(7deg)}
+.washi.stripe{background:repeating-linear-gradient(90deg,var(--tc,rgba(143,174,148,.6)) 0 6px,rgba(255,255,255,.45) 6px 10px)}
+.washi.dots{background-color:var(--tc,rgba(143,174,148,.6));background-image:radial-gradient(rgba(255,255,255,.65) 1.4px,transparent 1.8px);background-size:7px 7px}
+.pclip{position:absolute;top:-14px;right:16px;width:11px;height:34px;border:2px solid #9aa3a8;border-radius:6px;transform:rotate(8deg);z-index:2}
+.pclip::after{content:"";position:absolute;left:1.5px;top:5px;width:4px;height:20px;border:2px solid #9aa3a8;border-bottom:0;border-radius:4px 4px 0 0}
+.pin.p2{background:radial-gradient(circle at 35% 35%,#f6d08a,#c29028)}.pin.p3{background:radial-gradient(circle at 35% 35%,#b6cbe0,#5d7f9b)}
+.collage2 .scrap.paper{width:var(--w,100%)}
 .pin{position:absolute;top:-10px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f0b9ad,#b0574a);box-shadow:0 2px 3px rgba(0,0,0,.3)}
 /* 只有花或燭光：郵票 */
 .s-stamp{flex:0 0 92px;height:112px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);border:2px dashed #e2cfb6;outline:5px solid var(--card);box-shadow:0 0 0 6px rgba(59,42,39,.06),0 8px 14px rgba(59,42,39,.22);margin:6px}
@@ -1178,7 +1198,7 @@ const PAGE = {
     desc.items.forEach((m,i)=>{
       const col=colEls[cols[1].includes(m)?1:0];
       if(m.type==="mem"){ const c=memCard(m,i); col.append(c); addMore(c,m); return; }
-      const k=iconKey(m.flower), hs=hashOf(m.id||m.ts||""), rot=(((hs>>3)%9)-4)*0.6, dt=fmtDate(m.ts);
+      const k=iconKey(m.flower), hs=hashOf(m.id||m.ts||""), rot=(((hs>>3)%9)-4)*0.8, dt=fmtDate(m.ts);
       if(m.private && !m.pending){
         // 不公開：封起來的信封，封蠟上是他們選的花或燭光
         const seal=h("div",{class:"seal"}); if(k) seal.append(iconEl(k));
@@ -1193,10 +1213,11 @@ const PAGE = {
         col.append(h("div",{class:"scrap s-stamp",style:`--r:${rot}deg`},iconEl(k),h("div",{class:"nm",text:m.name||"（未具名）"})));
         return;
       }
-      const kind=PAPERS[hs%PAPERS.length];
-      const card=h("div",{class:`scrap ${kind}${k?" hasflower":""}`,style:`--r:${rot}deg;--tc:${TAPES[hs%TAPES.length]}`});
-      if(kind==="s-card") card.append(h("span",{class:"pin","aria-hidden":"true"}));
-      else if(kind!=="s-kraft") card.append(h("span",{class:"washi","aria-hidden":"true"}));
+      // 紙的款式：依留言編號決定，同一欄相鄰兩張不會一樣
+      let ki=hs%PAPERS.length; if(PAPERS[ki]===col._last) ki=(ki+1)%PAPERS.length;
+      const kind=PAPERS[ki]; col._last=kind;
+      const card=h("div",{class:`scrap paper ${kind}${k?" hasflower":""}`,style:paperStyle(hs,rot)});
+      attachTo(card,kind,hs);
       if(m.text) card.append(h("p",{class:"text",text:m.text}));
       const sig=m.sigLocal?h("img",{class:"sig",src:m.sigLocal,alt:"簽名"}):(m.sigId?mkImg({id:m.sigId,cls:"sig",alt:"簽名"}):null);
       const meta=h("div",{class:"meta"},sig,h("div",{class:"who"},sig?"署名":"",h("b",{text:m.name||"（未具名）"})),
@@ -1248,17 +1269,32 @@ const PAGE = {
 function memCard(m,i){
   const hs=hashOf(m.id||m.ts||""), rot=(((hs>>3)%7)-3)*0.6, kind=MEM_PAPERS[hs%MEM_PAPERS.length];
   const hasImg=!!(m.fileId||m.local);
-  const card=h("div",{class:`scrap ${kind}`,style:`--r:${rot}deg;--tc:${TAPES[(hs>>2)%TAPES.length]}`});
+  const card=h("div",{class:`scrap paper ${kind}`,style:paperStyle(hs,rot)});
   if(hasImg) card.append(polaroid({id:m.fileId,local:m.local,caption:null,rot:i%2?2:-2}));
-  else if(kind!=="s-kraft") card.append(h("span",{class:"washi","aria-hidden":"true"}));
+  else attachTo(card,kind,hs);
   if(m.text) card.append(h("p",{class:"text",text:m.text}));
   card.append(h("div",{class:"who"},h("b",{text:m.name||"（未具名）"})));
   const dt=fmtDate(m.ts); if(dt) card.append(h("div",{class:"when",text:dt}));
   if(m.pending) card.append(h("span",{class:"pending-tag",text:"等家人確認後會公開（目前只有您看得到）"}));
   return card;
 }
-const PAPERS=["s-note","s-card","s-kraft","s-mint","s-card","s-note"];
-const MEM_PAPERS=["s-peach","s-note","s-mint","s-kraft"];
+const PAPERS=["s-note","s-card","s-sticky","s-kraft","s-grid","s-peach","s-tag","s-spiral","s-mint","s-dot","s-zig","s-white"];
+const MEM_PAPERS=["s-peach","s-note","s-mint","s-kraft","s-grid","s-dot","s-spiral","s-white"];
+const STICKY=["#f6d3cc","#e6dcef","#d9e8d6","#f7e6a6","#f8dcc4","#d6e4ef"];   // 便利貼、吊牌的顏色
+const ZIGS=["#dfeaf1","#f7e6a6","#f6d3cc","#e3eddc"];
+const WIDTHS=[100,94,88,97,91];
+function paperStyle(hs,rot){
+  return `--r:${rot}deg;--tc:${TAPES[hs%TAPES.length]};--st:${STICKY[(hs>>>4)%STICKY.length]};--zc:${ZIGS[(hs>>>6)%ZIGS.length]};--w:${WIDTHS[(hs>>>8)%WIDTHS.length]}%;${(hs>>>11)%2?"margin-left:auto;":""}`;
+}
+/* 怎麼「貼」上去：紙膠帶（不同位置、花樣）、圖釘、迴紋針；便利貼和吊牌不用 */
+function attachTo(card,kind,hs){
+  if(kind==="s-sticky"||kind==="s-tag") return;
+  if(kind==="s-card"){ card.append(h("span",{class:"pin"+["",""," p2"," p3"][(hs>>>9)%4],"aria-hidden":"true"})); return; }
+  const a=["washi","washi corner","washi right","washi stripe","washi dots","clip","washi corner dots","pin p2"][(hs>>>9)%8];
+  if(a==="clip") card.append(h("span",{class:"pclip","aria-hidden":"true"}));
+  else if(a.startsWith("pin")) card.append(h("span",{class:a,"aria-hidden":"true"}));
+  else card.append(h("span",{class:a,"aria-hidden":"true"}));
+}
 const TAPES=["rgba(143,174,148,.6)","rgba(216,176,82,.58)","rgba(231,162,111,.55)","rgba(127,159,184,.5)"];
 function hashOf(str){ let x=2166136261; for(const c of String(str)){ x^=c.codePointAt(0); x=Math.imul(x,16777619)>>>0; } return x; }
 /* 花束：花莖從紙包的口往外散開，最多 15 朵；更多的放在下方 */
