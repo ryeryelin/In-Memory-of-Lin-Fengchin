@@ -557,7 +557,7 @@ async function api(action,payload={}){
       if(state.pass && !full) return {ok:false,error:"badpass"};
       const msgs=s.messages.map(m=>m.private?{id:m.id,ts:m.ts,name:m.name,relation:m.relation,flower:m.flower,private:true}:m);
       return {ok:true,locked:!full,autoApprove:true,coverVideo:D.cover?"__demo__":null,messages:msgs,
-        timeline:full?(D.timeline||DEFAULT_TIMELINE):[],memories:full?s.memories:[],farewell:farewellItem(D.timeline||DEFAULT_TIMELINE)};
+        timeline:full?(D.timeline||DEFAULT_TIMELINE):[],memories:s.memories,farewell:farewellItem(D.timeline||DEFAULT_TIMELINE)};
     }
     if(action==="file"){ const d=s.files[payload.id]; return d?{ok:true,data:d}:{ok:false}; }
     if(action==="files") return {ok:true,files:Object.fromEntries(payload.ids.map(i=>[i,s.files[i]||null]))};
@@ -567,7 +567,6 @@ async function api(action,payload={}){
         let sigId=null; if(payload.sig){ sigId="f"+id; s.files[sigId]=payload.sig; }
         s.messages.push({id,ts,name:payload.name,relation:payload.relation||"",text:payload.text||"",flower:payload.flower||"",sigId,private:!!payload.private});
       } else {
-        if(!full) return {ok:false,error:"badpass"};
         let fileId=null; if(payload.img){ fileId="f"+id; s.files[fileId]=payload.img; }
         s.memories.push({id,ts,name:payload.name,text:payload.text||"",fileId});
       }
@@ -741,15 +740,15 @@ function paginate(list,reserve=0){
 const byTime=(a,b)=>new Date(a.ts)-new Date(b.ts);
 const sigItems=()=>[...state.data.messages,...mineOf("message")].map(m=>({...m,type:"sig"})).sort(byTime);
 const memItems=()=>[...state.data.memories,...mineOf("memory")].map(m=>({...m,type:"mem"})).sort(byTime);
-/* 大家的話：留言和照片回憶放在一起，最新的在前面。沒有通行密碼時只有留言 */
-const feedItems=()=>[...sigItems(),...(state.locked?[]:memItems())].sort((a,b)=>byTime(b,a));
+/* 大家的話：留言和照片回憶放在一起，最新的在前面（不用通行密碼） */
+const feedItems=()=>[...sigItems(),...memItems()].sort((a,b)=>byTime(b,a));
 
 /* ============ 頁面組裝 ============ */
 function buildPages(){
   const P=[{kind:"endpaper"},{kind:"cover"},{kind:"welcome"},{kind:"timeline"},{kind:"intro"},{kind:"write"},{kind:"sign"}];
   const sec={life:2,memory:4,write:5,sign:6};
   sec.feed=P.length;
-  const sp=paginateFeed(feedItems(),state.locked?64:0);
+  const sp=paginateFeed(feedItems(),0);
   if(sp.length) sp.forEach((items,i)=>P.push({kind:"feed",items,first:i===0})); else P.push({kind:"feed",items:[],first:true});
   sec.garden=P.length; P.push({kind:"ending"});
   sec.farewell=P.length; P.push({kind:"farewell"});   // 全書最後一頁，接在花燭紀念後面
@@ -1033,7 +1032,7 @@ const PAGE = {
       h("p",{class:"lead"},"在「貼上照片」寫下您印象中的他，歡迎附上照片；在「留言給他」留下名字，再獻上一朵花或一盞燭光。"),
       h("p",{class:"lead"},"每一句話、每一張照片，家人都會好好收藏留念。"),
       h("hr",{class:"rule"}),
-      h("p",{class:"note",text:"這本紀念冊不公開，只有收到連結和通行密碼的人才能翻閱。"}),
+      h("p",{class:"note",text:"這本紀念冊只分享給親友；「家庭相簿」需要通行密碼才能翻閱。"}),
       h("div",{class:"deco"},iconEl("buttercup"),iconEl("cosmos"),iconEl("candle2"),iconEl("anemone"),iconEl("camellia")));
   },
   timeline(el){
@@ -1079,7 +1078,7 @@ const PAGE = {
     el.append(wrap,h("div",{class:"tctl"},bp,cnt,bn),hint); upd();
   },
   intro(el){
-    const n=state.locked?0:state.data.memories.length+mineOf("memory").length;
+    const n=state.data.memories.length+mineOf("memory").length;
     el.append(head("記憶中的他","貼上照片"),
       h("p",{class:"lead"},"我們是林豐欽先生的太太與女兒，邀請您一起寫下記憶中的他，或是要對他說的話，讓我們可以回憶他的點點滴滴。若有合照希望可以一起附上，讓家人可以留存他的記憶與事蹟。"),
       h("div",{class:"center",style:"margin:14px 0 6px"},h("button",{class:"btn",type:"button",onclick:()=>goTo(state.sec.write),text:"寫下回憶"})),
@@ -1087,7 +1086,6 @@ const PAGE = {
       h("div",{class:"deco"},iconEl("cosmos"),iconEl("bluet"),iconEl("buttercup"),iconEl("star"),iconEl("anemone")));
   },
   write(el){
-    if(state.locked){ lockCard(el,"把記憶留下來","貼上照片","回憶區只開放給收到通行密碼的親友。輸入密碼後，就可以寫下回憶、附上照片。"); return; }
     const d=state.draftMem;
     el.append(head("把記憶留下來","貼上照片"));
     const fileIn=h("input",{type:"file",accept:"image/*",class:"sr",id:"memFile"});
@@ -1185,7 +1183,6 @@ const PAGE = {
   },
   feed(el,desc){
     el.append(head("留言","大家的照片與留言"));
-    if(state.locked && desc.first) el.append(h("div",{class:"unlockrow"},h("button",{class:"btn ghost small",type:"button",text:"輸入通行密碼看照片",onclick:()=>{ el.replaceChildren(); lockCard(el,"留言","大家的照片與留言","輸入密碼後，就能看到大家貼的照片和回憶。"); el.append(h("div",{class:"center",style:"margin-top:10px"},h("button",{class:"btn ghost small",type:"button",text:"返回留言",onclick:()=>render()}))); }})));
     if(!desc.items.length){
       el.append(h("div",{class:"empty-state"},h("p",{class:"hand",style:"font-size:19px",text:"還沒有人留言。"}),h("p",{class:"note",text:"歡迎留言給他，獻上一朵花。"}),
         h("div",{style:"margin-top:12px"},h("button",{class:"btn small",type:"button",onclick:()=>goTo(state.sec.sign),text:"留言給他"}))));
@@ -1404,7 +1401,7 @@ function trimSignature(cv){
   return out;
 }
 
-/* ============ 通行密碼（只鎖「回憶相簿」：時間軸、寫回憶、大家的回憶） ============ */
+/* ============ 通行密碼（只鎖「家庭相簿」時間軸） ============ */
 function lockCard(el,eyebrow,title,msg,backTo){
   const inp=h("input",{type:"password",placeholder:"通行密碼",autocomplete:"current-password","aria-label":"通行密碼"});
   const err=h("p",{class:"err",text:state.lockErr||""});
